@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atento PA Map</title>
+<style>
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f2;
+    --bg-tertiary: #eeede9;
+    --bg-info: #e6f1fb;
+    --bg-danger: #fcebeb;
+    --bg-warning: #faeeda;
+    --bg-success: #eaf3de;
+    --text-primary: #1a1a18;
+    --text-secondary: #5f5e5a;
+    --text-tertiary: #888780;
+    --text-info: #185fa5;
+    --text-danger: #a32d2d;
+    --text-warning: #854f0b;
+    --text-success: #3b6d11;
+    --border-tertiary: rgba(26,26,24,0.12);
+    --border-secondary: rgba(26,26,24,0.22);
+    --border-primary: rgba(26,26,24,0.32);
+    --border-info: #b5d4f4;
+    --border-danger: #f09595;
+    --border-warning: #fac775;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Consolas', 'Courier New', monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #2a2a27;
+      --bg-tertiary: #252522;
+      --bg-info: #0c2a45;
+      --bg-danger: #2e1010;
+      --bg-warning: #2e1e06;
+      --bg-success: #142208;
+      --text-primary: #f0efe8;
+      --text-secondary: #a8a79f;
+      --text-tertiary: #6e6d68;
+      --text-info: #85b7eb;
+      --text-danger: #f09595;
+      --text-warning: #fac775;
+      --text-success: #97c459;
+      --border-tertiary: rgba(240,239,232,0.10);
+      --border-secondary: rgba(240,239,232,0.20);
+      --border-primary: rgba(240,239,232,0.30);
+      --border-info: #185fa5;
+      --border-danger: #791f1f;
+      --border-warning: #633806;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg-tertiary); color: var(--text-primary); min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: var(--bg-primary); border-bottom: 0.5px solid var(--border-tertiary); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+  .logo { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .logo span { color: #e24b4a; }
+  .nav { display: flex; gap: 6px; align-items: center; }
+  .nav button { font-size: 12px; padding: 5px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--border-secondary); background: transparent; color: var(--text-primary); cursor: pointer; transition: background 0.15s; font-family: var(--font); }
+  .nav button:hover, .nav button.active { background: var(--bg-secondary); }
+  .nav button.admin-btn { border-color: var(--border-info); color: var(--text-info); }
+  .badge-admin { font-size: 10px; background: var(--bg-info); color: var(--text-info); padding: 2px 6px; border-radius: 20px; }
+
+  /* TOOLBAR */
+  .toolbar { background: var(--bg-primary); border-bottom: 0.5px solid var(--border-tertiary); padding: 8px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .stats { display: flex; gap: 10px; }
+  .stat { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+  .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .stat-dot.ok { background: #639922; }
+  .stat-dot.warn { background: #ef9f27; }
+  .stat-dot.crit { background: #e24b4a; }
+  .stat-dot.free { background: var(--border-secondary); }
+  .stat-num { font-weight: 600; }
+  .legend { display: flex; gap: 12px; margin-left: auto; align-items: center; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .leg-dot.ok  { background: #3b6d11; border: 1.5px solid #639922; }
+  .leg-dot.warn{ background: #ba7517; border: 1.5px solid #ef9f27; }
+  .leg-dot.crit{ background: #a32d2d; border: 1.5px solid #e24b4a; }
+  .leg-dot.free{ background: var(--bg-secondary); border: 1px solid var(--border-secondary); }
+
+  /* SECTOR TABS */
+  .sector-tabs { display: flex; gap: 4px; padding: 12px 16px 0; background: var(--bg-tertiary); }
+  .sector-tab { font-size: 13px; font-weight: 500; padding: 7px 18px; border-radius: 6px 6px 0 0; border: 0.5px solid var(--border-tertiary); border-bottom: none; background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; transition: all 0.15s; font-family: var(--font); }
+  .sector-tab.active { background: var(--bg-primary); color: var(--text-primary); }
+
+  /* SEARCH */
+  .search-box { padding: 8px 16px; background: var(--bg-tertiary); }
+  .search-box input { width: 100%; padding: 7px 10px; border-radius: var(--radius-md); border: 0.5px solid var(--border-secondary); background: var(--bg-primary); color: var(--text-primary); font-size: 12px; font-family: var(--font); outline: none; }
+  .search-box input:focus { border-color: var(--border-info); }
+
+  /* CONTENT */
+  .content { padding: 12px 16px; }
+  .sector-block { display: none; }
+  .sector-block.active { display: block; }
+
+  /* ESPINHA */
+  .espinha-wrap { margin-bottom: 8px; background: var(--bg-primary); border: 0.5px solid var(--border-tertiary); border-radius: var(--radius-lg); overflow: hidden; }
+  .espinha-header { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--bg-secondary); border-bottom: 0.5px solid var(--border-tertiary); cursor: pointer; user-select: none; }
+  .espinha-label { font-size: 12px; font-weight: 600; min-width: 52px; color: var(--text-primary); }
+  .espinha-mini { display: flex; gap: 2px; flex: 1; overflow: hidden; }
+  .mini-pa { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .mini-pa.ok   { background: #639922; }
+  .mini-pa.warn { background: #ef9f27; }
+  .mini-pa.crit { background: #e24b4a; }
+  .mini-pa.free { background: var(--border-tertiary); }
+  .espinha-toggle { font-size: 10px; color: var(--text-tertiary); margin-left: auto; }
+  .espinha-body { padding: 8px 10px; display: grid; gap: 4px; }
+
+  /* FILEIRAS */
+  .fileira { display: flex; gap: 4px; align-items: center; }
+  .fileira-label { font-size: 10px; color: var(--text-tertiary); width: 36px; flex-shrink: 0; text-align: right; padding-right: 4px; }
+  .pas-row { display: flex; gap: 3px; flex: 1; }
+
+  /* PA CARDS */
+  .pa { border-radius: 4px; padding: 4px 2px; cursor: pointer; transition: transform 0.1s; text-align: center; border: 1px solid transparent; min-width: 44px; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .pa:hover { transform: scale(1.08); z-index: 5; position: relative; }
+  .pa.ok   { background: #eaf3de; border-color: #639922; }
+  .pa.warn { background: #faeeda; border-color: #ef9f27; animation: pw 2s infinite; }
+  .pa.crit { background: #fcebeb; border-color: #e24b4a; animation: pc 1.5s infinite; }
+  .pa.free { background: var(--bg-secondary); border-color: var(--border-tertiary); }
+  .pa-num  { font-size: 9px; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+  .pa-ticket { font-size: 8px; font-weight: 500; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 1px; }
+  .pa.warn .pa-ticket { color: #854f0b; }
+  .pa.crit .pa-ticket { color: #a32d2d; }
+
+  @keyframes pw { 0%,100%{ box-shadow:0 0 0 0 rgba(239,159,39,0); } 50%{ box-shadow:0 0 0 2px rgba(239,159,39,0.3); } }
+  @keyframes pc { 0%,100%{ box-shadow:0 0 0 0 rgba(226,75,74,0); }  50%{ box-shadow:0 0 0 3px rgba(226,75,74,0.35); } }
+
+  /* PANEL */
+  .panel { position: fixed; top: 0; right: -360px; width: 360px; height: 100%; background: var(--bg-primary); border-left: 0.5px solid var(--border-tertiary); transition: right 0.25s; z-index: 100; display: flex; flex-direction: column; }
+  .panel.open { right: 0; }
+  .panel-header { padding: 14px 16px; border-bottom: 0.5px solid var(--border-tertiary); display: flex; justify-content: space-between; align-items: center; }
+  .panel-header h2 { font-size: 15px; font-weight: 600; }
+  .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-secondary); line-height: 1; font-family: var(--font); }
+  .panel-body { padding: 14px 16px; flex: 1; overflow-y: auto; }
+  .panel-actions { padding: 14px 16px; border-top: 0.5px solid var(--border-tertiary); display: flex; flex-direction: column; gap: 7px; }
+
+  .pa-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-bottom: 12px; }
+  .pa-badge.ok   { background: #eaf3de; color: #3b6d11; }
+  .pa-badge.warn { background: #faeeda; color: #854f0b; }
+  .pa-badge.crit { background: #fcebeb; color: #a32d2d; }
+  .pa-badge.free { background: var(--bg-secondary); color: var(--text-secondary); }
+
+  .ticket-banner { margin-bottom: 12px; padding: 9px 11px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 9px; }
+  .ticket-banner.warn { background: #faeeda; border: 0.5px solid #ef9f27; }
+  .ticket-banner.crit { background: #fcebeb; border: 0.5px solid #e24b4a; }
+  .tb-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; color: #fff; }
+  .ticket-banner.warn .tb-icon { background: #ef9f27; }
+  .ticket-banner.crit .tb-icon { background: #e24b4a; }
+  .tb-label { font-size: 10px; color: var(--text-secondary); }
+  .tb-num { font-weight: 600; font-family: var(--font-mono); font-size: 13px; }
+  .ticket-banner.warn .tb-num { color: #854f0b; }
+  .ticket-banner.crit .tb-num { color: #a32d2d; }
+
+  .sec-div { font-size: 10px; color: var(--text-tertiary); margin: 12px 0 6px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+  .info-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 0.5px solid var(--border-tertiary); font-size: 12px; }
+  .info-row:last-of-type { border-bottom: none; }
+  .info-label { color: var(--text-secondary); }
+  .info-value { font-weight: 600; font-family: var(--font-mono); font-size: 11px; }
+
+  /* BUTTONS */
+  .btn { padding: 8px 14px; border-radius: var(--radius-md); font-size: 12px; font-weight: 500; cursor: pointer; width: 100%; border: 0.5px solid var(--border-secondary); background: transparent; color: var(--text-primary); transition: background 0.15s; font-family: var(--font); }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn.primary { background: var(--bg-info); color: var(--text-info); border-color: var(--border-info); }
+  .btn.primary:hover { opacity: 0.85; }
+  .btn.danger  { border-color: var(--border-danger); color: var(--text-danger); }
+  .btn.warn-btn{ border-color: var(--border-warning); color: var(--text-warning); }
+
+  /* OVERLAY + MODAL */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.25); z-index: 99; display: none; }
+  .overlay.show { display: block; }
+  .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 340px; background: var(--bg-primary); border-radius: var(--radius-lg); border: 0.5px solid var(--border-secondary); z-index: 200; padding: 20px; display: none; }
+  .modal.show { display: block; }
+  .modal h3 { font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  .field { margin-bottom: 10px; }
+  .field label { font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 3px; }
+  .field input, .field select { width: 100%; padding: 7px 9px; border-radius: var(--radius-md); border: 0.5px solid var(--border-secondary); background: var(--bg-primary); color: var(--text-primary); font-size: 12px; font-family: var(--font-mono); outline: none; }
+  .field input:focus, .field select:focus { border-color: var(--border-info); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .modal-actions .btn { flex: 1; }
+
+  /* LOGIN */
+  .login-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 300; display: flex; align-items: center; justify-content: center; }
+  .login-box { background: var(--bg-primary); border-radius: var(--radius-lg); border: 0.5px solid var(--border-secondary); padding: 26px; width: 290px; }
+  .login-box h2 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .login-box p { font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
+  .login-hint { font-size: 10px; color: var(--text-tertiary); margin-top: 10px; text-align: center; }
+
+  /* LIST VIEW */
+  .list-table-wrap { background: var(--bg-primary); border: 0.5px solid var(--border-tertiary); border-radius: var(--radius-lg); overflow: auto; }
+  .list-table-wrap table { width: 100%; border-collapse: collapse; min-width: 620px; }
+  .list-table-wrap thead tr { background: var(--bg-secondary); }
+  .list-table-wrap th { padding: 7px 8px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+  .list-table-wrap td { padding: 6px 8px; font-size: 12px; border-bottom: 0.5px solid var(--border-tertiary); }
+  .list-table-wrap tbody tr:last-child td { border-bottom: none; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--bg-primary); border: 0.5px solid var(--border-secondary); border-radius: var(--radius-md); padding: 9px 18px; font-size: 12px; z-index: 400; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">Atento <span>PA</span> Map</div>
+  <div class="nav">
+    <button class="active" id="view-btn-map" onclick="showView('map')">Mapa</button>
+    <button id="view-btn-list" onclick="showView('list')">Lista</button>
+    <button class="admin-btn" onclick="openAdminLogin()" id="admin-nav-btn">Admin</button>
+  </div>
+</div>
+
+<!-- MAP VIEW -->
+<div id="view-map">
+  <div class="toolbar">
+    <div class="stats" id="stats"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="leg-dot ok"></div>Normal</div>
+      <div class="legend-item"><div class="leg-dot warn"></div>Moderado</div>
+      <div class="legend-item"><div class="leg-dot crit"></div>Crítico</div>
+      <div class="legend-item"><div class="leg-dot free"></div>Livre</div>
+    </div>
+  </div>
+  <div class="sector-tabs" id="sector-tabs"></div>
+  <div class="search-box">
+    <input id="search-input" placeholder="Buscar PA (ex: 042) ou chamado (ex: INC...)..." oninput="filterSearch(this.value)">
+  </div>
+  <div class="content" id="map-content"></div>
+</div>
+
+<!-- LIST VIEW -->
+<div id="view-list" style="display:none">
+  <div class="content">
+    <div class="list-table-wrap" id="list-content">
+      <table>
+        <thead>
+          <tr>
+            <th>PA</th><th>Localização</th><th>Máquina</th><th>Monitor</th><th>Rede</th><th>Status</th><th>Chamado</th>
+          </tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL OVERLAY -->
+<div class="overlay" id="overlay" onclick="closePanel()"></div>
+
+<!-- SIDE PANEL -->
+<div class="panel" id="panel">
+  <div class="panel-header">
+    <h2 id="panel-title">PA</h2>
+    <button class="close-btn" onclick="closePanel()">×</button>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+  <div class="panel-actions" id="panel-actions"></div>
+</div>
+
+<!-- MODAL OVERLAY -->
+<div class="overlay" id="modal-overlay" style="z-index:198;"></div>
+
+<!-- EDIT MODAL -->
+<div class="modal" id="edit-modal">
+  <h3 id="modal-title">Editar PA</h3>
+  <div class="field"><label>Ativo da Máquina</label><input id="f-machine" placeholder="A000000" maxlength="8"></div>
+  <div class="field"><label>Ativo do Monitor</label><input id="f-monitor" placeholder="A000000" maxlength="8"></div>
+  <div class="field"><label>Ponto de Rede</label><input id="f-network" placeholder="000" maxlength="4"></div>
+  <div class="field">
+    <label>Status</label>
+    <select id="f-status" onchange="toggleTicketField()">
+      <option value="ok">Normal</option>
+      <option value="warn">Chamado Moderado</option>
+      <option value="crit">Chamado Crítico</option>
+      <option value="free">Livre</option>
+    </select>
+  </div>
+  <div class="field" id="ticket-field" style="display:none">
+    <label>Número do Chamado</label>
+    <input id="f-ticket" placeholder="ex: INC0012345" maxlength="20">
+  </div>
+  <div class="modal-actions">
+    <button class="btn" onclick="closeModal()">Cancelar</button>
+    <button class="btn primary" onclick="saveEdit()">Salvar</button>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="login-screen" class="login-modal" style="display:none">
+  <div class="login-box">
+    <h2>Acesso Administrativo</h2>
+    <p>Digite a senha para continuar.</p>
+    <div class="field"><label>Senha</label><input type="password" id="login-pass" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="modal-actions" style="margin-top:12px">
+      <button class="btn" onclick="closeLogin()">Cancelar</button>
+      <button class="btn primary" onclick="doLogin()">Entrar</button>
+    </div>
+    <p class="login-hint">Senha padrão: <strong>admin123</strong></p>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── CONFIG ────────────────────────────────────────────────────────────────
+  const ADMIN_PASSWORD = 'admin123'; // altere aqui para mudar a senha
+  const SECTORS        = ['A1', 'B1', 'C2'];
+  const ESPINHAS_POR_SETOR = 12;
+  const PAS_POR_LADO       = 10;
+
+  // ── STATE ─────────────────────────────────────────────────────────────────
+  let isAdmin     = false;
+  let selectedPA  = null;
+  let editingPA   = null;
+  let activeSector = SECTORS[0];
+  let expandedState = {};
+  let sectorEls   = {};
+
+  // ── DATA INIT ─────────────────────────────────────────────────────────────
+  function rnd(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function pad3(n)  { return String(n).padStart(3, '0'); }
+  function assetId(){ return 'A' + Math.floor(100000 + Math.random() * 900000); }
+  function netPt()  { return String(Math.floor(10 + Math.random() * 990)).padStart(3, '0'); }
+  function ticketN(){ return 'INC' + Math.floor(1000000 + Math.random() * 9000000); }
+
+  const stDist = ['ok','ok','ok','ok','ok','ok','ok','warn','warn','crit','crit','free'];
+  let pas = {};
+  let counter = 1;
+
+  SECTORS.forEach(sector => {
+    for (let e = 1; e <= ESPINHAS_POR_SETOR; e++) {
+      for (let side = 0; side < 2; side++) {
+        for (let pos = 1; pos <= PAS_POR_LADO; pos++) {
+          const id = counter++;
+          const st = rnd(stDist);
+          pas[id] = {
+            id, label: pad3(id),
+            machine: assetId(), monitor: assetId(), network: netPt(),
+            status: st,
+            ticket: (st === 'warn' || st === 'crit') ? ticketN() : null,
+            sector, espinha: e,
+            side: side === 0 ? 'Esquerda' : 'Direita',
+            pos
+          };
+        }
+      }
+    }
+  });
+
+  // ── HELPERS ───────────────────────────────────────────────────────────────
+  function getPAs(sector, espinha, side) {
+    return Object.values(pas)
+      .filter(p => p.sector === sector && p.espinha === espinha && p.side === side)
+      .sort((a, b) => a.pos - b.pos);
+  }
+
+  function buildMiniBar(sector, espinha) {
+    const frag = document.createDocumentFragment();
+    [...getPAs(sector, espinha, 'Esquerda'), ...getPAs(sector, espinha, 'Direita')].forEach(p => {
+      const d = document.createElement('div');
+      d.className = 'mini-pa ' + p.status;
+      frag.appendChild(d);
+    });
+    return frag;
+  }
+
+  function makePaEl(pa) {
+    const el = document.createElement('div');
+    el.className = 'pa ' + pa.status;
+    el.dataset.paid = pa.id;
+    el.title = `PA ${pa.label}${pa.ticket ? ' | ' + pa.ticket : ''}`;
+    el.innerHTML = `<div class="pa-num">${pa.label}</div>${pa.ticket ? `<div class="pa-ticket">${pa.ticket}</div>` : ''}`;
+    el.onclick = () => openPanel(pa.id);
+    return el;
+  }
+
+  // ── STATS ─────────────────────────────────────────────────────────────────
+  function renderStats() {
+    const c = { ok:0, warn:0, crit:0, free:0 };
+    Object.values(pas).forEach(p => c[p.status]++);
+    document.getElementById('stats').innerHTML =
+      `<div class="stat"><div class="stat-dot ok"></div><span class="stat-num">${c.ok}</span><span style="font-size:11px;color:var(--text-secondary)">normal</span></div>` +
+      `<div class="stat"><div class="stat-dot warn"></div><span class="stat-num" style="color:#ba7517">${c.warn}</span><span style="font-size:11px;color:var(--text-secondary)">moderado</span></div>` +
+      `<div class="stat"><div class="stat-dot crit"></div><span class="stat-num" style="color:#a32d2d">${c.crit}</span><span style="font-size:11px;color:var(--text-secondary)">crítico</span></div>` +
+      `<div class="stat"><div class="stat-dot free"></div><span class="stat-num">${c.free}</span><span style="font-size:11px;color:var(--text-secondary)">livre</span></div>`;
+  }
+
+  // ── MAP RENDER ────────────────────────────────────────────────────────────
+  function buildSectorEl(sector) {
+    const wrap = document.createElement('div');
+    wrap.className = 'sector-block';
+    wrap.id = 'sector-' + sector;
+
+    for (let e = 1; e <= ESPINHAS_POR_SETOR; e++) {
+      const key = sector + '-' + e;
+      if (expandedState[key] === undefined) expandedState[key] = true;
+
+      const ew = document.createElement('div');
+      ew.className = 'espinha-wrap';
+      ew.id = 'espinha-' + key;
+
+      // header
+      const hd = document.createElement('div');
+      hd.className = 'espinha-header';
+      hd.onclick = () => toggleEspinha(key);
+
+      const lbl = document.createElement('div');
+      lbl.className = 'espinha-label';
+      lbl.textContent = sector + '-' + String(e).padStart(2, '0');
+
+      const mini = document.createElement('div');
+      mini.className = 'espinha-mini';
+      mini.appendChild(buildMiniBar(sector, e));
+
+      const tog = document.createElement('div');
+      tog.className = 'espinha-toggle';
+      tog.id = 'tog-' + key;
+      tog.textContent = expandedState[key] ? '▲' : '▼';
+
+      hd.appendChild(lbl);
+      hd.appendChild(mini);
+      hd.appendChild(tog);
+      ew.appendChild(hd);
+
+      // body
+      const body = document.createElement('div');
+      body.className = 'espinha-body';
+      body.id = 'body-' + key;
+      body.style.display = expandedState[key] ? 'grid' : 'none';
+
+      const makeRow = (sideLabel) => {
+        const row = document.createElement('div');
+        row.className = 'fileira';
+        const lbl2 = document.createElement('div');
+        lbl2.className = 'fileira-label';
+        lbl2.textContent = sideLabel;
+        const pasDiv = document.createElement('div');
+        pasDiv.className = 'pas-row';
+        getPAs(sector, e, sideLabel).forEach(p => pasDiv.appendChild(makePaEl(p)));
+        row.appendChild(lbl2);
+        row.appendChild(pasDiv);
+        return row;
+      };
+
+      const divRow = document.createElement('div');
+      divRow.className = 'fileira';
+      divRow.innerHTML = '<div class="fileira-label"></div><div style="flex:1;height:3px;border-radius:2px;background:var(--border-tertiary);margin:1px 0"></div>';
+
+      body.appendChild(makeRow('Esquerda'));
+      body.appendChild(divRow);
+      body.appendChild(makeRow('Direita'));
+      ew.appendChild(body);
+      wrap.appendChild(ew);
+    }
+    return wrap;
+  }
+
+  function renderAll() {
+    const tabs    = document.getElementById('sector-tabs');
+    const content = document.getElementById('map-content');
+    tabs.innerHTML = '';
+    content.innerHTML = '';
+
+    SECTORS.forEach(s => {
+      const tab = document.createElement('div');
+      tab.className = 'sector-tab' + (s === activeSector ? ' active' : '');
+      tab.textContent = 'Setor ' + s;
+      tab.onclick = () => switchSector(s);
+      tabs.appendChild(tab);
+
+      const block = buildSectorEl(s);
+      if (s === activeSector) block.classList.add('active');
+      block.style.display = s === activeSector ? 'block' : 'none';
+      sectorEls[s] = block;
+      content.appendChild(block);
+    });
+    renderStats();
+  }
+
+  function switchSector(s) {
+    activeSector = s;
+    SECTORS.forEach(sec => {
+      sectorEls[sec].style.display = sec === s ? 'block' : 'none';
+    });
+    document.querySelectorAll('.sector-tab').forEach((t, i) => {
+      t.classList.toggle('active', SECTORS[i] === s);
+    });
+  }
+
+  function toggleEspinha(key) {
+    expandedState[key] = !expandedState[key];
+    document.getElementById('body-' + key).style.display = expandedState[key] ? 'grid' : 'none';
+    document.getElementById('tog-' + key).textContent = expandedState[key] ? '▲' : '▼';
+  }
+
+  // ── PANEL ─────────────────────────────────────────────────────────────────
+  function openPanel(id) {
+    selectedPA = id;
+    const pa = pas[id];
+    const labels = { ok:'Normal', warn:'Chamado Moderado', crit:'Chamado Crítico', free:'Livre' };
+    const banner = (pa.ticket && (pa.status === 'warn' || pa.status === 'crit'))
+      ? `<div class="ticket-banner ${pa.status}">
+           <div class="tb-icon">#</div>
+           <div style="flex:1"><div class="tb-label">Número do chamado</div><div class="tb-num">${pa.ticket}</div></div>
+         </div>` : '';
+    document.getElementById('panel-title').textContent = 'PA ' + pa.label;
+    document.getElementById('panel-body').innerHTML = `
+      <span class="pa-badge ${pa.status}">${labels[pa.status]}</span>
+      ${banner}
+      <div class="sec-div">Localização</div>
+      <div class="info-row"><span class="info-label">Setor</span><span class="info-value">${pa.sector}</span></div>
+      <div class="info-row"><span class="info-label">Espinha</span><span class="info-value">${pa.sector}-${String(pa.espinha).padStart(2,'0')}</span></div>
+      <div class="info-row"><span class="info-label">Fileira</span><span class="info-value">${pa.side}</span></div>
+      <div class="info-row"><span class="info-label">Posição</span><span class="info-value">${pa.pos}</span></div>
+      <div class="sec-div">Ativos</div>
+      <div class="info-row"><span class="info-label">Ativo Máquina</span><span class="info-value">${pa.machine}</span></div>
+      <div class="info-row"><span class="info-label">Ativo Monitor</span><span class="info-value">${pa.monitor}</span></div>
+      <div class="info-row"><span class="info-label">Ponto de Rede</span><span class="info-value">${pa.network}</span></div>
+    `;
+    const act = document.getElementById('panel-actions');
+    if (isAdmin) {
+      act.innerHTML = `
+        <button class="btn primary" onclick="openEdit(${id})">Editar ativos</button>
+        <button class="btn warn-btn" onclick="openTicketModal(${id},'warn')">Abrir chamado moderado</button>
+        <button class="btn danger"   onclick="openTicketModal(${id},'crit')">Abrir chamado crítico</button>
+        ${pa.status !== 'ok' && pa.status !== 'free'
+          ? `<button class="btn" onclick="resolveTicket(${id})">Resolver chamado</button>` : ''}
+      `;
+    } else {
+      act.innerHTML = `<p style="font-size:11px;color:var(--text-tertiary);text-align:center">Somente leitura. Faça login como admin para editar.</p>`;
+    }
+    document.getElementById('panel').classList.add('open');
+    document.getElementById('overlay').classList.add('show');
+  }
+
+  function closePanel() {
+    document.getElementById('panel').classList.remove('open');
+    document.getElementById('overlay').classList.remove('show');
+  }
+
+  // ── EDIT MODAL ────────────────────────────────────────────────────────────
+  function toggleTicketField() {
+    const st = document.getElementById('f-status').value;
+    document.getElementById('ticket-field').style.display = (st === 'warn' || st === 'crit') ? 'block' : 'none';
+  }
+
+  function openEdit(id) {
+    editingPA = id;
+    const pa = pas[id];
+    document.getElementById('modal-title').textContent = 'Editar PA ' + pa.label;
+    document.getElementById('f-machine').value = pa.machine;
+    document.getElementById('f-monitor').value = pa.monitor;
+    document.getElementById('f-network').value = pa.network;
+    document.getElementById('f-status').value  = pa.status;
+    document.getElementById('f-ticket').value  = pa.ticket || '';
+    toggleTicketField();
+    document.getElementById('edit-modal').classList.add('show');
+    document.getElementById('modal-overlay').classList.add('show');
+  }
+
+  function openTicketModal(id, status) {
+    editingPA = id;
+    const pa = pas[id];
+    document.getElementById('modal-title').textContent = 'Chamado — PA ' + pa.label;
+    document.getElementById('f-machine').value = pa.machine;
+    document.getElementById('f-monitor').value = pa.monitor;
+    document.getElementById('f-network').value = pa.network;
+    document.getElementById('f-status').value  = status;
+    document.getElementById('f-ticket').value  = pa.ticket || '';
+    toggleTicketField();
+    document.getElementById('edit-modal').classList.add('show');
+    document.getElementById('modal-overlay').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('edit-modal').classList.remove('show');
+    document.getElementById('modal-overlay').classList.remove('show');
+  }
+
+  function refreshPaEl(id) {
+    const pa = pas[id];
+    document.querySelectorAll(`[data-paid="${id}"]`).forEach(el => {
+      el.className = 'pa ' + pa.status;
+      el.title = `PA ${pa.label}${pa.ticket ? ' | ' + pa.ticket : ''}`;
+      el.innerHTML = `<div class="pa-num">${pa.label}</div>${pa.ticket ? `<div class="pa-ticket">${pa.ticket}</div>` : ''}`;
+      el.onclick = () => openPanel(pa.id);
+    });
+    const key = pa.sector + '-' + pa.espinha;
+    const mini = document.querySelector('#espinha-' + key + ' .espinha-mini');
+    if (mini) { mini.innerHTML = ''; mini.appendChild(buildMiniBar(pa.sector, pa.espinha)); }
+  }
+
+  function saveEdit() {
+    const pa = pas[editingPA];
+    const st = document.getElementById('f-status').value;
+    const mv = document.getElementById('f-machine').value.trim();
+    const monv= document.getElementById('f-monitor').value.trim();
+    const nv = document.getElementById('f-network').value.trim();
+    const tv = document.getElementById('f-ticket').value.trim();
+    if (mv)  pa.machine = mv;
+    if (monv)pa.monitor = monv;
+    if (nv)  pa.network = nv;
+    pa.status = st;
+    pa.ticket = (st === 'warn' || st === 'crit') ? (tv || pa.ticket || null) : null;
+    closeModal();
+    refreshPaEl(editingPA);
+    renderStats();
+    openPanel(editingPA);
+    showToast('PA ' + pa.label + ' atualizada');
+  }
+
+  function resolveTicket(id) {
+    pas[id].status = 'ok';
+    pas[id].ticket = null;
+    refreshPaEl(id);
+    renderStats();
+    openPanel(id);
+    showToast('Chamado resolvido — PA ' + pas[id].label);
+  }
+
+  // ── SEARCH ────────────────────────────────────────────────────────────────
+  function filterSearch(val) {
+    val = val.trim().toLowerCase();
+    document.querySelectorAll('.pa').forEach(el => {
+      const id = parseInt(el.dataset.paid);
+      const pa = pas[id];
+      if (!pa) return;
+      if (!val) { el.style.opacity = '1'; el.style.transform = ''; return; }
+      const match = pa.label.includes(val) || (pa.ticket && pa.ticket.toLowerCase().includes(val));
+      el.style.opacity   = match ? '1' : '0.15';
+      el.style.transform = match ? 'scale(1.05)' : '';
+    });
+  }
+
+  // ── VIEWS ─────────────────────────────────────────────────────────────────
+  function showView(v) {
+    document.getElementById('view-map').style.display  = v === 'map'  ? 'block' : 'none';
+    document.getElementById('view-list').style.display = v === 'list' ? 'block' : 'none';
+    document.getElementById('view-btn-map').classList.toggle('active',  v === 'map');
+    document.getElementById('view-btn-list').classList.toggle('active', v === 'list');
+    if (v === 'list') renderList();
+  }
+
+  function renderList() {
+    const labels = { ok:'Normal', warn:'Moderado', crit:'Crítico', free:'Livre' };
+    const tbody = document.getElementById('list-body');
+    tbody.innerHTML = Object.values(pas).map(p => `
+      <tr>
+        <td style="font-weight:600">${p.label}</td>
+        <td style="color:var(--text-secondary)">${p.sector}-${String(p.espinha).padStart(2,'0')} ${p.side}</td>
+        <td style="font-family:var(--font-mono);font-size:11px">${p.machine}</td>
+        <td style="font-family:var(--font-mono);font-size:11px">${p.monitor}</td>
+        <td style="font-family:var(--font-mono);font-size:11px">${p.network}</td>
+        <td><span class="pa-badge ${p.status}" style="font-size:10px;padding:2px 7px">${labels[p.status]}</span></td>
+        <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)">${p.ticket || '—'}</td>
+      </tr>`).join('');
+  }
+
+  // ── ADMIN / LOGIN ─────────────────────────────────────────────────────────
+  function openAdminLogin() {
+    if (isAdmin) { logoutAdmin(); return; }
+    document.getElementById('login-screen').style.display = 'flex';
+    setTimeout(() => document.getElementById('login-pass').focus(), 50);
+  }
+
+  function doLogin() {
+    if (document.getElementById('login-pass').value === ADMIN_PASSWORD) {
+      isAdmin = true;
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('login-pass').value = '';
+      const btn = document.getElementById('admin-nav-btn');
+      btn.innerHTML = 'Admin <span class="badge-admin">ativo</span>';
+      btn.onclick = logoutAdmin;
+      showToast('Modo administrador ativado');
+      if (selectedPA) openPanel(selectedPA);
+    } else {
+      const inp = document.getElementById('login-pass');
+      inp.style.borderColor = 'var(--border-danger)';
+      inp.value = '';
+      setTimeout(() => inp.style.borderColor = '', 1500);
+    }
+  }
+
+  function logoutAdmin() {
+    isAdmin = false;
+    const btn = document.getElementById('admin-nav-btn');
+    btn.textContent = 'Admin';
+    btn.onclick = openAdminLogin;
+    showToast('Sessão administrativa encerrada');
+    if (selectedPA) openPanel(selectedPA);
+  }
+
+  function closeLogin() {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('login-pass').value = '';
+  }
+
+  // ── TOAST ─────────────────────────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ── INIT ──────────────────────────────────────────────────────────────────
+  renderAll();
+</script>
+</body>
+</html>
